@@ -74,7 +74,10 @@ All calculations are done in watts, percent and kWh.
 ## 4. Safety requirements
 
 - **S-1 Fail-safe.** A missing/invalid required sensor → target power 0 W and
-  controller state reset.
+  controller state reset. The reason names the entities.
+- **S-1a Outage report.** Unusable required sensors or actuators are logged once
+  per change; after 10 minutes a repair issue lists them. It is cleared on
+  recovery, disable and unload. Control decisions are not affected.
 - **S-2 Write order.** Changing direction: power 0 W → switch the grid-flow
   select → new setpoint.
 - **S-3 Confirmed writes.** Every actuator write is awaited with a timeout; a

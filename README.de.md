@@ -76,7 +76,10 @@
   werden ohnehin auf Min/Max der Number-Entität begrenzt.
 - **Fail-safe.** Ist ein Pflichtsensor nicht verfügbar oder liefert er eine
   nicht unterstützte Einheit, oder schlägt ein Schreibvorgang fehl bzw. läuft
-  in ein Timeout, schreibt der Regler **0 W**.
+  in ein Timeout, schreibt der Regler **0 W**. Das Attribut `reason` nennt die
+  Entität. Fehlt ein Pflichtsensor oder Stellglied länger als **10 Minuten**,
+  erscheint eine Meldung unter *Einstellungen → System → Reparaturen*, die danach
+  von selbst verschwindet.
 - **Richtungswechsel** laufen immer *Leistung 0 W → Richtung umschalten → neuer
   Sollwert*.
 - **Ein Regler pro Solarbank.** Ein zweiter Eintrag für dieselben Stellglieder
@@ -159,7 +162,7 @@ Ein Dienst-Gerät **Balcony Battery Manager** mit:
 
 | Entität | Beispiel-Entity-ID | Details |
 |---|---|---|
-| Modus | `sensor.balcony_battery_manager_mode` | Enum: `idle`, `discharge`, `charge`, `grid_support`, `failsafe`, `disabled`. Attribute: `grid_flow`, `applied_power`, `charge_release`, `need_wh`, `rest_pv_wh`, `reason`. |
+| Modus | `sensor.balcony_battery_manager_mode` | Enum: `idle`, `discharge`, `charge`, `grid_support`, `failsafe`, `disabled`. Attribute: `grid_flow`, `applied_power`, `charge_release`, `need_wh`, `rest_pv_wh`, `reason` (Deutsch oder Englisch, je nach Home-Assistant-Sprache), `unavailable_entities`. |
 | Sollleistung | `sensor.balcony_battery_manager_target_power` | Entschiedener Sollwert in W. |
 | Korrigierter Bedarf | `sensor.balcony_battery_manager_corrected_demand` | W |
 | Überschuss | `sensor.balcony_battery_manager_surplus` | Aktuelle Einspeisung in W (negativ = Netzbezug; 0 im Fail-safe). |
@@ -246,7 +249,7 @@ mode: queued
 (Schnellstart Schritt 4) und ob die Solarbank über dem Minimal-SoC liegt.
 
 **Modus bleibt `failsafe`.** Einer der fünf Pflichtsensoren ist nicht verfügbar
-oder nutzt eine nicht unterstützte Einheit; das Log nennt ihn.
+oder nutzt eine nicht unterstützte Einheit; das Attribut `reason` und das Log nennen ihn.
 
 **Netz-Unterstützung startet nie.** Sie braucht den optionalen
 Hauptakku-SoC-Sensor, *Netz-Unterstützung* an, Hauptakku-SoC bei/unter *leer

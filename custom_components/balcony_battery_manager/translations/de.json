@@ -327,6 +327,12 @@
       "message": "Der Konfigurationseintrag {entry_id} ist kein geladener Balcony-Battery-Manager-Eintrag."
     }
   },
+  "issues": {
+    "entities_unavailable": {
+      "title": "{title}: Regelung unterbrochen",
+      "description": "Diese Entitäten sind seit {since} nicht verfügbar oder liefern keinen brauchbaren Wert:\n\n{entities}\n\nFehlt ein Sensor, hält der Regler die Solarbank auf 0 W. Fehlt die Sollleistung oder das Richtungs-Select, kann er gar keine Sollwerte senden.\n\nPrüfe das Gerät oder die Integration, von der diese Entitäten stammen. Wurde eine Entität umbenannt, wähle die neue unter **Einstellungen → Geräte & Dienste → Balcony Battery Manager → Konfigurieren**. Diese Meldung verschwindet von selbst, sobald alles wieder verfügbar ist."
+    }
+  },
   "services": {
     "enable": {
       "name": "Aktivieren",

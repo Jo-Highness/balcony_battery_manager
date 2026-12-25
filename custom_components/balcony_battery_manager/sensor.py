@@ -59,6 +59,7 @@ class BalconyModeSensor(BalconyBatteryEntity, SensorEntity):
             "need_wh": data.get("need_wh"),
             "rest_pv_wh": data.get("rest_pv_wh"),
             "reason": data.get("reason"),
+            "unavailable_entities": data.get("unavailable_entities"),
         }
 
 

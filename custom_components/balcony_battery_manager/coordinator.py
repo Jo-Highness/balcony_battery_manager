@@ -9,8 +9,9 @@ from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT, SUN_EVENT_SUNSET
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.sun import get_astral_event_next
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
@@ -35,7 +36,16 @@ _REQUIRED = (
 _POWER_KEYS = (C.CONF_P_BATT_DRAW, C.CONF_P_ANKER_OUT, C.CONF_P_GRID, C.CONF_P_ANKER_PV)
 _PERCENT_KEYS = (C.CONF_SOC_ANKER, C.CONF_MAIN_SOC)
 
+# An outage lasting longer than this raises a repair issue. Shorter ones (device
+# or integration restarting) are normal.
+OUTAGE_ISSUE_AFTER = timedelta(minutes=10)
+
 _UNAVAILABLE = ("unknown", "unavailable", "", None)
+
+
+def outage_issue_id(entry_id: str) -> str:
+    """Repair issue id for entities that stay unavailable."""
+    return f"entities_unavailable_{entry_id}"
 
 
 class ActuatorError(HomeAssistantError):
@@ -68,6 +78,8 @@ class BalconyBatteryCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._applied_w = 0.0
         self._unit_warned: set[str] = set()
         self._number_missing_logged = False
+        self._outage_since: datetime | None = None
+        self._outage: list[str] = []
         # Persist the master switch so a deliberate "off" survives a restart
         # instead of silently re-enabling control.
         self._store: Store = Store(hass, STORAGE_VERSION, f"{C.DOMAIN}.{entry.entry_id}")
@@ -104,12 +116,14 @@ class BalconyBatteryCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             await self._async_save_enabled()
             await self._async_release(restore_mode=True)
             self._state = logic.ControllerState()
+            self.clear_outage()
             self.async_set_updated_data(self._disabled_data())
 
     async def async_release_on_unload(self) -> None:
         """Set the power to 0 W when the entry is unloaded (no mode restore)."""
         async with self._lock:
             await self._async_release(restore_mode=False)
+        self.clear_outage()
 
     async def async_recalculate_now(self) -> None:
         await self.async_request_refresh()
@@ -120,6 +134,8 @@ class BalconyBatteryCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "enabled": self._enabled,
             "last_written": self._last_written,
             "applied_w": self._applied_w,
+            "unavailable_entities": self._outage,
+            "outage_since": self._outage_since.isoformat() if self._outage_since else None,
             "controller": {
                 "discharge_step": self._state.discharge.step_index,
                 "discharge_up_timers": self._state.discharge.up_timers,
@@ -208,6 +224,55 @@ class BalconyBatteryCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._number_missing_logged = False
         return True
 
+    def _unusable_entities(self) -> list[str]:
+        """Entity ids the controller needs but cannot use right now."""
+        out = [self._opts.get(key) or key for key in _REQUIRED if self._num(key) is None]
+        number = self._opts.get(C.CONF_TARGET_POWER_NUMBER)
+        if number and (not self._number_available() or self._number_scale() is None):
+            out.append(number)
+        select = self._opts.get(C.CONF_GRID_FLOW_SELECT)
+        if select:
+            st = self.hass.states.get(select)
+            if st is None or st.state == "unavailable":
+                out.append(select)
+        return out
+
+    @callback
+    def _track_outage(self, now: datetime, unusable: list[str]) -> None:
+        """Log once per change and raise a repair issue if an outage lasts."""
+        if not unusable:
+            if self._outage:
+                _LOGGER.info("All required entities are available again")
+            self.clear_outage()
+            return
+        if unusable != self._outage:
+            _LOGGER.warning("Not available or unusable: %s", ", ".join(unusable))
+        self._outage = unusable
+        if self._outage_since is None:
+            self._outage_since = now
+        if now - self._outage_since < OUTAGE_ISSUE_AFTER:
+            return
+        ir.async_create_issue(
+            self.hass,
+            C.DOMAIN,
+            outage_issue_id(self.entry.entry_id),
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="entities_unavailable",
+            translation_placeholders={
+                "title": self.entry.title,
+                "entities": "\n".join(f"- `{eid}`" for eid in unusable),
+                "since": dt_util.as_local(self._outage_since).strftime("%Y-%m-%d %H:%M"),
+            },
+        )
+
+    @callback
+    def clear_outage(self) -> None:
+        """Forget a running outage and its repair issue."""
+        self._outage = []
+        self._outage_since = None
+        ir.async_delete_issue(self.hass, C.DOMAIN, outage_issue_id(self.entry.entry_id))
+
     def _effective_cfg(self) -> dict[str, Any]:
         """Tunables with the closed-loop limits capped at the device maximum."""
         cfg = dict(self._cfg)
@@ -225,7 +290,8 @@ class BalconyBatteryCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             C.KEY_MODE: C.MODE_DISABLED,
             C.KEY_TARGET_POWER: 0.0,
             "grid_flow": "",
-            "reason": "Disabled",
+            "reason": "Deaktiviert" if self._german else "Disabled",
+            "unavailable_entities": [],
         }
 
     async def _async_update_data(self) -> dict[str, Any]:
@@ -245,11 +311,15 @@ class BalconyBatteryCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
         # Fail-safe: any required sensor missing -> 0 W, controller state reset
         # (staircase timers must not keep running across an outage).
-        if any(self._num(k) is None for k in _REQUIRED):
+        self._track_outage(now, self._unusable_entities())
+        missing = [self._opts.get(k) or k for k in _REQUIRED if self._num(k) is None]
+        if missing:
             self._state = logic.ControllerState()
             dec = logic.failsafe_decision()
+            names = ", ".join(missing)
+            dec.reason = f"Fail-safe (0 W): nicht verfügbar: {names}"
+            dec.reason_en = f"Fail-safe (0 W): unavailable: {names}"
             await self._apply(dec)
-            _LOGGER.warning("Fail-safe: required sensor unavailable -> 0 W")
             return self._as_data(dec)
 
         p_batt = self._signed(
@@ -418,6 +488,11 @@ class BalconyBatteryCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         domain = entity_id.split(".", 1)[0]  # select | input_select
         await self._async_call(domain, "select_option", {"entity_id": entity_id, "option": option})
 
+    @property
+    def _german(self) -> bool:
+        """The reason text follows the Home Assistant language (German or English)."""
+        return (self.hass.config.language or "").lower().startswith("de")
+
     def _as_data(self, dec: logic.Decision) -> dict[str, Any]:
         return {
             C.KEY_ENABLED: self._enabled,
@@ -430,5 +505,6 @@ class BalconyBatteryCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "charge_release": dec.charge_release,
             "need_wh": dec.need_wh,
             "rest_pv_wh": dec.rest_pv_wh,
-            "reason": dec.reason,
+            "reason": dec.reason if self._german else dec.reason_en,
+            "unavailable_entities": self._outage,
         }

@@ -74,7 +74,10 @@
   limit for plug-in solar in Germany). All setpoints are clamped to the number
   entity's own min/max anyway.
 - **Fail-safe.** If a required sensor is unavailable or reports an unsupported
-  unit, or an actuator write fails or times out, the controller writes **0 W**.
+  unit, or an actuator write fails or times out, the controller writes **0 W**. The
+  `reason` attribute names the entity. If a required sensor or an actuator is
+  missing for more than **10 minutes**, a message appears under *Settings →
+  System → Repairs* and disappears by itself afterwards.
 - **Direction changes** always go *power 0 W → switch direction → new setpoint*.
 - **One controller per Solarbank.** A second entry for the same actuators is
   rejected.
@@ -154,7 +157,7 @@ One service device **Balcony Battery Manager** with:
 
 | Entity | Example entity id | Details |
 |---|---|---|
-| Mode | `sensor.balcony_battery_manager_mode` | Enum: `idle`, `discharge`, `charge`, `grid_support`, `failsafe`, `disabled`. Attributes: `grid_flow`, `applied_power`, `charge_release`, `need_wh`, `rest_pv_wh`, `reason` (German text). |
+| Mode | `sensor.balcony_battery_manager_mode` | Enum: `idle`, `discharge`, `charge`, `grid_support`, `failsafe`, `disabled`. Attributes: `grid_flow`, `applied_power`, `charge_release`, `need_wh`, `rest_pv_wh`, `reason` (German or English, following the Home Assistant language), `unavailable_entities`. |
 | Target power | `sensor.balcony_battery_manager_target_power` | Decided setpoint in W. |
 | Corrected demand | `sensor.balcony_battery_manager_corrected_demand` | W |
 | Surplus | `sensor.balcony_battery_manager_surplus` | Live export in W (negative = grid import; 0 in fail-safe). |
@@ -239,7 +242,7 @@ mode: queued
 Quick start step 4) and that the Solarbank is above the minimum SoC.
 
 **Mode stays `failsafe`.** One of the five required sensors is unavailable or
-uses an unsupported unit; the log names it.
+uses an unsupported unit; the `reason` attribute and the log name it.
 
 **Grid support never starts.** It needs the optional main-battery SoC sensor,
 *Grid support* on, the main-battery SoC at/below *empty at* and the Solarbank

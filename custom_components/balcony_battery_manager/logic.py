@@ -216,7 +216,8 @@ class Decision:
     charge_release: bool = False
     need_wh: float = 0.0
     rest_pv_wh: float = 0.0
-    reason: str = ""
+    reason: str = ""  # German
+    reason_en: str = ""
 
 
 @dataclass
@@ -288,6 +289,10 @@ def decide(
                     f"Hauptakku leer (SoC {main_soc}%), decke Haus mit "
                     f"{feed:.0f}W (Akku {p_batt_draw:.0f}W + Netz {grid_import:.0f}W)"
                 ),
+                reason_en=(
+                    f"Main battery empty (SoC {main_soc}%), covering the house with "
+                    f"{feed:.0f}W (battery {p_batt_draw:.0f}W + grid {grid_import:.0f}W)"
+                ),
             )
         return Decision(
             mode=MODE_IDLE,
@@ -296,6 +301,7 @@ def decide(
             demand=demand,
             surplus=grid_export,
             reason="Hauptakku leer, aber Haus gedeckt (kein Netzbezug/keine Entladung)",
+            reason_en="Main battery empty, but house covered (no grid import/no discharge)",
         )
     state.last_support_w = 0.0
 
@@ -328,6 +334,7 @@ def decide(
             demand=demand,
             surplus=grid_export,
             reason=f"D={demand:.0f}W -> Stufe {step_w:.0f}W",
+            reason_en=f"D={demand:.0f}W -> stage {step_w:.0f}W",
         )
 
     # --- Predictive PV-surplus charging ---
@@ -361,6 +368,7 @@ def decide(
                 need_wh=need_wh,
                 rest_pv_wh=rest_wh,
                 reason=f"Defizit {need_wh - rest_wh:.0f}Wh, laden {c:.0f}W",
+                reason_en=f"Deficit {need_wh - rest_wh:.0f}Wh, charging {c:.0f}W",
             )
         # Deficit exists but currently no surplus -> hold at 0 (still charge mode intent)
         return Decision(
@@ -372,7 +380,8 @@ def decide(
             charge_release=True,
             need_wh=need_wh,
             rest_pv_wh=rest_wh,
-            reason="Defizit, aber kein Ueberschuss",
+            reason="Defizit, aber kein Überschuss",
+            reason_en="Deficit, but no surplus",
         )
 
     state.last_charge_w = 0.0
@@ -385,6 +394,7 @@ def decide(
         need_wh=need_wh,
         rest_pv_wh=rest_wh,
         reason="Leerlauf (PV deckt Bedarf)",
+        reason_en="Idle (PV covers the need)",
     )
 
 
@@ -411,5 +421,6 @@ def failsafe_decision(demand: float = 0.0) -> Decision:
         grid_flow="",
         target_power=0.0,
         demand=demand,
-        reason="Fail-safe: Sensor unavailable -> 0W",
+        reason="Fail-safe: Sensor nicht verfügbar -> 0W",
+        reason_en="Fail-safe: sensor unavailable -> 0W",
     )

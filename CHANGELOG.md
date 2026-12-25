@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Repair issue when a required sensor or an actuator is unavailable for more than
+  10 minutes, with the names of the entities. A missing target-power number was
+  visible in the log only, while the mode looked normal.
+- Attribute `unavailable_entities` on the mode sensor.
+
+### Changed
+- `reason` follows the Home Assistant language (German or English); it was always
+  German before. Templates comparing this text need to be adjusted; use the mode
+  itself where possible.
+
+### Fixed
+- In fail-safe, `reason` and the log now name the missing sensor (as documented),
+  and the log entry is written once per outage instead of every 30 seconds.
+
 ## [2.2.0] - 2026-10-16
 
 ### Fixed

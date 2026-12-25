@@ -327,6 +327,12 @@
       "message": "Config entry {entry_id} is not a loaded Balcony Battery Manager entry."
     }
   },
+  "issues": {
+    "entities_unavailable": {
+      "title": "{title}: control is interrupted",
+      "description": "These entities have been unavailable or without a usable value since {since}:\n\n{entities}\n\nIf a sensor is missing, the controller keeps the Solarbank at 0 W. If the target power or the grid-flow select is missing, it cannot send setpoints at all.\n\nCheck the device or integration that provides these entities. If an entity was renamed, select the new one under **Settings → Devices & Services → Balcony Battery Manager → Configure**. This message disappears automatically as soon as everything is available again."
+    }
+  },
   "services": {
     "enable": {
       "name": "Enable",
