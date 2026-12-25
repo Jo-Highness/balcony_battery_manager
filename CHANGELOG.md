@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-25
+
+> **Existing automations:** the `reason` attribute of the mode sensor now follows the
+> Home Assistant language (German if it is set to German, otherwise English); before, it was
+> German with a few English texts. Automations, templates and dashboards that compare this
+> text may stop matching – on German systems too, where the texts for "disabled",
+> "fail-safe" and "deficit, but no surplus" changed. Compare the mode itself (e.g.
+> `failsafe`, `disabled`) instead.
+
 ### Added
 - Repair issue when a required sensor or an actuator is unavailable for more than
   10 minutes, with the names of the entities. A missing target-power number was
@@ -14,9 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Attribute `unavailable_entities` on the mode sensor.
 
 ### Changed
-- `reason` follows the Home Assistant language (German or English); it was always
-  German before. Templates comparing this text need to be adjusted; use the mode
-  itself where possible.
+- `reason` follows the Home Assistant language, German or English (see the note above).
 
 ### Fixed
 - In fail-safe, `reason` and the log now name the missing sensor (as documented),
@@ -163,7 +170,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - AC-charge power control via a `select` entity for chargers (such as the
   Solarbank 3) that expose no `number` entity.
 
-[Unreleased]: https://github.com/Jo-Highness/balcony_battery_manager/compare/v2.2.0...HEAD
+[Unreleased]: https://github.com/Jo-Highness/balcony_battery_manager/compare/v2.3.0...HEAD
+[2.3.0]: https://github.com/Jo-Highness/balcony_battery_manager/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/Jo-Highness/balcony_battery_manager/compare/v2.1.4...v2.2.0
 [2.1.4]: https://github.com/Jo-Highness/balcony_battery_manager/compare/v2.1.3...v2.1.4
 [2.1.3]: https://github.com/Jo-Highness/balcony_battery_manager/compare/v2.1.2...v2.1.3

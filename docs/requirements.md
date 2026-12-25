@@ -1,7 +1,7 @@
 # Requirements — Balcony Battery Manager v2
 
 Concise, code-independent requirements for the v2 line (Anker SOLIX Solarbank 4).
-Version 2.2 · last updated 2026-10-16. The v1 line (Solarbank 3) is superseded
+Version 2.3 · last updated 2026-12-25. The v1 line (Solarbank 3) is superseded
 and not described here.
 
 ## 1. Purpose and scope

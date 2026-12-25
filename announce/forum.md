@@ -1,7 +1,7 @@
 # Balcony Battery Manager — control an Anker SOLIX Solarbank 4 (E5000 Pro) from Home Assistant
 
 **Repo:** https://github.com/Jo-Highness/balcony_battery_manager
-**Status:** v2.2.0 · MIT · min HA 2025.2 · translations: English + German
+**Status:** v2.3.0 · MIT · min HA 2025.2 · translations: English + German
 
 <!-- IMAGE: hero shot — the Mode sensor + a couple of the power sensors on a dashboard card.
      Insert a 1200px-wide PNG here. Suggested filename: docs/hero-dashboard.png -->

@@ -1,6 +1,6 @@
 **Balcony Battery Manager — local HA control for an Anker SOLIX Solarbank 4 (E5000 Pro)**
 
-Repo: https://github.com/Jo-Highness/balcony_battery_manager · v2.2.0 · MIT · min HA 2025.2 · EN/DE
+Repo: https://github.com/Jo-Highness/balcony_battery_manager · v2.3.0 · MIT · min HA 2025.2 · EN/DE
 
 <!-- IMAGE: dashboard card with the Mode sensor + power sensors. Insert a PNG. -->
 
