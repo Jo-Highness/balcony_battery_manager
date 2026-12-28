@@ -3,49 +3,48 @@ tag-template: "v$RESOLVED_VERSION"
 
 categories:
   - title: "🚀 Features"
-    labels:
-      - "feature"
-      - "enhancement"
+    when:
+      labels:
+        - "feature"
+        - "enhancement"
   - title: "🐛 Fixes"
-    labels:
-      - "fix"
-      - "bug"
+    when:
+      labels:
+        - "fix"
+        - "bug"
   - title: "📝 Documentation"
-    labels:
-      - "documentation"
-      - "docs"
+    when:
+      labels:
+        - "documentation"
+        - "docs"
   - title: "🤖 CI"
-    labels:
-      - "ci"
+    when:
+      labels:
+        - "ci"
   - title: "🧹 Chore"
-    labels:
-      - "chore"
-      - "dependencies"
+    when:
+      labels:
+        - "chore"
+        - "dependencies"
+  # Next version: the highest matching increment wins, patch is the default.
+  - type: version-resolver
+    semver-increment: major
+    when:
+      labels:
+        - "major"
+        - "breaking"
+  - type: version-resolver
+    semver-increment: minor
+    when:
+      labels:
+        - "minor"
+        - "feature"
+        - "enhancement"
+  - type: version-resolver
+    semver-increment: patch
 
-change-template: "- $TITLE (#$NUMBER) @$AUTHOR"
+change-template: "- $CHANGE_TITLE ($CHANGE_REFERENCE) $CHANGE_AUTHORS"
 change-title-escapes: '\<*_&'
-
-version-resolver:
-  major:
-    labels:
-      - "major"
-      - "breaking"
-  minor:
-    labels:
-      - "minor"
-      - "feature"
-      - "enhancement"
-  patch:
-    labels:
-      - "patch"
-      - "fix"
-      - "bug"
-      - "documentation"
-      - "docs"
-      - "ci"
-      - "chore"
-      - "dependencies"
-  default: patch
 
 autolabeler:
   - label: "breaking"

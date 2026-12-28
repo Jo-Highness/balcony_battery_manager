@@ -7,6 +7,9 @@
     "switch",
     "sun"
   ],
+  "categories": [
+    "energy.solar_batteries"
+  ],
   "codeowners": [
     "@Jo-Highness"
   ],
